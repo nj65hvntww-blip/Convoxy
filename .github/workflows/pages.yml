@@ -26,6 +26,15 @@ jobs:
           if compgen -G "CONVOXY_SOURCE.b64.part*" > /dev/null; then
             cp .github/workflows/pages.yml /tmp/convoxy-pages.yml
             cat CONVOXY_SOURCE.b64.part* | base64 --decode > /tmp/convoxy-source.zip
+            python3 - <<'PY'
+          from pathlib import Path
+          archive = Path("/tmp/convoxy-source.zip")
+          data = archive.read_bytes()
+          # Repair a one-character typo in the local ZIP header filename.
+          data = data.replace(b"CONVOXY/.nojekill", b"CONVOXY/.nojekyll")
+          archive.write_bytes(data)
+          PY
+            unzip -tq /tmp/convoxy-source.zip
             unzip -q /tmp/convoxy-source.zip -d /tmp/convoxy-source
             cp -a /tmp/convoxy-source/CONVOXY/. .
             cp /tmp/convoxy-pages.yml .github/workflows/pages.yml
