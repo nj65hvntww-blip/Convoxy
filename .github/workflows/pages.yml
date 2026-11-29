@@ -1,12 +1,10 @@
 name: Deploy CONVOXY to GitHub Pages
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -20,6 +18,24 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Materialize the app files from the staged source archive
+        shell: bash
+        run: |
+          if compgen -G "CONVOXY_SOURCE.b64.part*" > /dev/null; then
+            cp .github/workflows/pages.yml /tmp/convoxy-pages.yml
+            cat CONVOXY_SOURCE.b64.part* | base64 --decode > /tmp/convoxy-source.zip
+            unzip -q /tmp/convoxy-source.zip -d /tmp/convoxy-source
+            cp -a /tmp/convoxy-source/CONVOXY/. .
+            cp /tmp/convoxy-pages.yml .github/workflows/pages.yml
+            rm -f CONVOXY_SOURCE.b64.part*
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            if ! git diff --cached --quiet; then
+              git commit -m "Add CONVOXY application files"
+              git push
+            fi
+          fi
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload site artifact
